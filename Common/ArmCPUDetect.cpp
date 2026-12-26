@@ -40,8 +40,10 @@
 #endif
 #endif
 
+#include <algorithm>
 #include <cstring>
 #include <ctype.h>
+#include <vector>
 
 #include "Common/CommonTypes.h"
 #include "Common/CPUDetect.h"
@@ -79,7 +81,31 @@ std::string GetCPUBrandString() {
 	else
 		return cpu_string;
 }
-#endif
+
+// Windows gives each core the efficiency class from the ACPI MADT. More than one means big.LITTLE.
+static bool DetectMixedCores() {
+	DWORD size = 0;
+	GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &size);
+	if (size == 0)
+		return false;
+	std::vector<uint8_t> buffer(size);
+	if (!GetLogicalProcessorInformationEx(RelationProcessorCore, (SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX *)buffer.data(), &size))
+		return false;
+	int lowest = 255, highest = 0;
+	// Entries are variable-sized (info->Size), often smaller than the struct.
+	for (DWORD offset = 0; offset < size; ) {
+		const auto *info = (const SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX *)(buffer.data() + offset);
+		if (info->Size == 0 || offset + info->Size > size)
+			break;
+		if (info->Relationship == RelationProcessorCore) {
+			lowest = std::min(lowest, (int)info->Processor.EfficiencyClass);
+			highest = std::max(highest, (int)info->Processor.EfficiencyClass);
+		}
+		offset += info->Size;
+	}
+	return highest > lowest;
+}
+#endif  // !PPSSPP_PLATFORM(UWP)
 #endif
 
 // Only Linux platforms have /proc/cpuinfo
@@ -297,6 +323,9 @@ void CPUInfo::Detect()
 	SYSTEM_INFO sysInfo;
 	GetSystemInfo(&sysInfo);
 	num_cores = sysInfo.dwNumberOfProcessors;
+#if !PPSSPP_PLATFORM(UWP)
+	bMixedCores = DetectMixedCores();
+#endif
 #else // !PPSSPP_PLATFORM(IOS) && !PPSSPP_PLATFORM(MAC) && !PPSSPP_PLATFORM(WINDOWS)
 	strcpy(brand_string, "Unknown");
 	num_cores = 1;
@@ -404,6 +433,7 @@ std::vector<std::string> CPUInfo::Features() {
 		{ bSVE, "SVE" },
 		{ bSVE2, "SVE2" },
 		{ CPU64bit, "64-bit" },
+		{ bMixedCores, "big.LITTLE" },
 	};
 
 	for (auto &item : list) {

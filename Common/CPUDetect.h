@@ -45,6 +45,9 @@ struct CPUInfo {
 	int num_cores;
 	// Number of logical CPUs per core.
 	int logical_cpu_count;
+	// Cores of different speeds (big.LITTLE, like the RK3576's Cortex-A72s and A53s). A thread the
+	// OS is free to place can end up on a slow core. Only detected on Windows on ARM so far.
+	bool bMixedCores;
 
 	bool bAtom;
 	bool bPOPCNT;

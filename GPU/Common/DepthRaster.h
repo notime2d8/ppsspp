@@ -137,10 +137,7 @@ private:
 	std::condition_variable done_;
 	std::thread thread_;
 	// On phones the OS picks the cores, and puts the worker on a slow one: Wipeout Pure at 3x took 37%
-	// longer on a POCO F1 and 12% on a Mali-G57 phone than rasterizing on the emulator thread.
-#if PPSSPP_PLATFORM(ANDROID) || PPSSPP_PLATFORM(IOS)
-	static constexpr bool threaded_ = false;
-#else
-	static constexpr bool threaded_ = true;
-#endif
+	// longer on a POCO F1 and 12% on a Mali-G57 phone than rasterizing on the emulator thread. The
+	// same goes for any CPU with big and little cores (cpu_info.bMixedCores), like Windows on an RK3576.
+	const bool threaded_;
 };
