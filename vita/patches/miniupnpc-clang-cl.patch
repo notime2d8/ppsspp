@@ -1,0 +1,13 @@
+diff --git a/miniupnpc/src/addr_is_reserved.c b/miniupnpc/src/addr_is_reserved.c
+index 145b504..68056cc 100644
+--- a/miniupnpc/src/addr_is_reserved.c
++++ b/miniupnpc/src/addr_is_reserved.c
+@@ -10,7 +10,7 @@
+ /* Win32 Specific includes and defines */
+ #include <winsock2.h>
+ #include <ws2tcpip.h>
+-#if !defined(_MSC_VER)
++#if !defined(_MSC_VER) || defined(__clang__)
+ #include <stdint.h>
+ #else /* !defined(_MSC_VER) */
+ typedef unsigned long uint32_t;
