@@ -1,0 +1,23 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# clang-cl 22 for Windows ARM64 pinned to ARMv8.0 + CRC32 + AES/SHA
+# (the A72/A53 have all three), tuned for Cortex-A72. Our flags go first: CMake puts the
+# source after "--".
+#  /w: clang-only warnings are noise here.
+#  c++11-narrowing: MSVC accepts the narrowing in D3D/Win32 init lists.
+#  include/: clang's arm_neon.h behind MSVC's <arm64_neon.h> name, NEON + ARM64_SYSREG in <intrin.h>.
+#  -march from the project is dropped (ours stays ARMv8.0).
+T=${VITA_WIN_TOOLCHAIN:?}
+here="$(dirname "$0")"
+a=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -include) a+=("/FI$2"); shift 2;;
+    -march=*|/clang:-march=*) shift;;
+    *) a+=("$1"); shift;;
+  esac
+done
+exec "$T/arm64/clang-cl" /clang:-march=armv8-a+crc+crypto /clang:-mtune=cortex-a72 /w \
+  /clang:-Wno-error=implicit-function-declaration /clang:-Wno-error=int-conversion \
+  /clang:-Wno-error=incompatible-pointer-types /clang:-Wno-c++11-narrowing \
+  /I "$here/include" "${a[@]}"

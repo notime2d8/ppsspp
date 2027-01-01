@@ -1,0 +1,13 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# lld-link 22 for the PPSSPP cross build. Upper-case library names from #pragma comment(lib)
+# resolve through libcase/ (arm64-windows.cmake). PPSSPPWindows.exe also gets a /MAP next to it
+# (local symbols too, for profiling); it does not change the code or its layout.
+a=()
+for x in "$@"; do
+  case "$x" in
+    /out:*PPSSPPWindows.exe) a+=("$x" "/MAP:${x#/out:}"); a[-1]="${a[-1]%.exe}.map";;
+    *) a+=("$x");;
+  esac
+done
+exec /usr/lib/llvm-22/bin/lld-link "${a[@]}"
