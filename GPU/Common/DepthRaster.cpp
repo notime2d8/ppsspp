@@ -2,6 +2,7 @@
 #include <cstring>
 #include <cstdint>
 
+#include "Common/CPUDetect.h"
 #include "Common/Math/CrossSIMD.h"
 #include "GPU/Common/DepthRaster.h"
 #include "GPU/Math3D.h"
@@ -640,7 +641,15 @@ void DepthRasterScreenVerts(uint16_t *depth, int depthStride, const int *tx, con
 // the mirrors.
 static constexpr u32 VRAM_OFFSET_MASK = 0x001FFFFF;
 
-DepthRasterWorker::DepthRasterWorker(int maxVerts, int maxIndices) : maxVerts_(maxVerts), maxIndices_(maxIndices) {
+static bool UseDepthRasterThread() {
+#if PPSSPP_PLATFORM(ANDROID) || PPSSPP_PLATFORM(IOS)
+	return false;
+#else
+	return !cpu_info.bMixedCores;
+#endif
+}
+
+DepthRasterWorker::DepthRasterWorker(int maxVerts, int maxIndices) : maxVerts_(maxVerts), maxIndices_(maxIndices), threaded_(UseDepthRasterThread()) {
 	// x, y and z, each with room for a group of four triangles past the end.
 	screenVerts_ = (int *)AllocateMemoryPages((maxVerts_ * sizeof(int) + 384) * 3, MEM_PROT_READ | MEM_PROT_WRITE);
 	current_ = NewBatch();

@@ -1180,7 +1180,11 @@ VKContext::VKContext(VulkanContext *vulkan, bool useRenderThread)
 	} else if (caps_.vendor == GPUVendor::VENDOR_INTEL) {
 		// Workaround for Intel driver bug. TODO: Re-enable after some driver version
 		bugs_.Infest(Bugs::DUAL_SOURCE_BLENDING_BROKEN);
-	} else if (caps_.vendor == GPUVendor::VENDOR_ARM) {
+	} else if (caps_.vendor == GPUVendor::VENDOR_ARM &&
+	           vulkan->GetPhysicalDeviceProperties().driverID != VK_DRIVER_ID_MESA_PANVK) {
+		// ARM's own driver only, like the turnip check above: Mesa's PanVK has none of these bugs, and the
+		// stencil workaround's depth writes cost it early-Z (and the "hashed version" check took Mesa
+		// 27.0.1-style versions for old drivers and turned MSAA off).
 		// Really old Vulkan drivers for Mali didn't have proper versions. We try to detect that (can't be 100% but pretty good).
 		bool isOldVersion = IsHashMaliDriverVersion(deviceProps);
 

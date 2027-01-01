@@ -807,8 +807,13 @@ setup_target_project(Core Core)
 add_custom_target(GitVersion DEPENDS something_that_never_exists)
 
 set(WIN_VERSION_CMD "")
-if (WIN32)
+# git-version-gen.cmd needs cmd.exe. Cross builds on other hosts have git-version.cmake write
+# Windows/win-version.h (for ppsspp.rc) too.
+set(WIN_VERSION_ARG "")
+if (WIN32 AND CMAKE_HOST_WIN32)
 	set(WIN_VERSION_CMD COMMAND ${CMAKE_SOURCE_DIR}/Windows/git-version-gen.cmd PPSSPPWindows)
+elseif (WIN32)
+	set(WIN_VERSION_ARG -DWIN_VERSION_FILE=${CMAKE_SOURCE_DIR}/Windows/win-version.h)
 endif()
 
 # BYPRODUCTS tells Ninja that this writes git-version.cpp, so it checks the file again after the
@@ -817,7 +822,7 @@ endif()
 add_custom_command(OUTPUT something_that_never_exists
 	BYPRODUCTS ${CMAKE_BINARY_DIR}/git-version.cpp
 	COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
-		-DOUTPUT_DIR=${CMAKE_BINARY_DIR}
+		-DOUTPUT_DIR=${CMAKE_BINARY_DIR} ${WIN_VERSION_ARG}
 		-P ${CMAKE_SOURCE_DIR}/git-version.cmake
 	${WIN_VERSION_CMD})
 
